@@ -1,0 +1,942 @@
+/**
+ * Class PdfInvoice.
+ * 
+ * @author Leonardo Vijil
+ * @since 26/6/2020
+ */
+package hn.com.tigo.core.invoice.pdf;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+
+import org.apache.commons.codec.binary.Base64;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.itextpdf.io.source.ByteArrayOutputStream;
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.layout.Document;
+
+import hn.com.tigo.core.invoice.model.DetailInvoiceItemsResponseModel;
+import hn.com.tigo.core.invoice.pdf.structure.Calls;
+import hn.com.tigo.core.invoice.pdf.structure.Customers;
+import hn.com.tigo.core.invoice.pdf.structure.DataInvoice;
+import hn.com.tigo.core.invoice.pdf.structure.Roaming;
+import hn.com.tigo.core.invoice.pdf.structure.RoamingNav;
+import hn.com.tigo.core.invoice.pdf.structure.ValuePay;
+import hn.com.tigo.core.invoice.utils.InvoiceConstantListener;
+import hn.com.tigo.core.invoice.utils.InvoiceUtils;
+import hn.com.tigo.core.invoice.xml.jaxb.BILLINFO;
+import hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.SUBSINFO.DETAILCHARGE.CDRDISPLAYCATEGORY;
+import hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.SUBSINFO.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO;
+
+public class PdfInvoice {
+
+    final static Logger logger = LoggerFactory.getLogger(PdfInvoice.class);
+
+    private final InvoiceUtils utils;
+
+    public PdfInvoice(final InvoiceUtils utils) {
+        this.utils = utils;
+    }
+
+    public String pdf(final long idDi, final BILLINFO objBill, final String numberDEI, final String cai, final String deadLine, final String invoiceInit, final String invoiceEnd, final HashMap<String, String> params) throws Exception {
+        String encodedFile = "";
+        final Base64 base64 = new Base64();
+        List<Calls> minIcluPlan = new ArrayList<Calls>(), freeInternationalCall = new ArrayList<Calls>(), minAdicionalesTigo = new ArrayList<Calls>(),
+                minTigoFijoAdicional = new ArrayList<Calls>(), minAdicionalOtrosOperadores = new ArrayList<Calls>(), minNumerosAsterisco = new ArrayList<Calls>(),
+                minDestinosInternacionales = new ArrayList<Calls>(),minDestinosInternacionalesIncluPlan = new ArrayList<Calls>(), 
+                minTigoFijo = new ArrayList<Calls>(), minTigoFijoOtrosOperadores = new ArrayList<Calls>();
+        
+        Double montoMinIcluPlan = 0.0, montoFreeInternationalCall = 0.0, montoMinAdicionalesTigo = 0.0,
+                montoMinTigoFijoAdicional = 0.0, montoMinAdicionalOtrosOperadores = 0.0, montoMinNumerosAsterisco = 0.0, montoMinDestinosInternacionales = 0.0, montoMinDestinosInternacionalesIncluPlan = 0.0, 
+                montoMinTigoFijo = 0.0, montoMinTigoFijoOtrosOperadores = 0.0;
+       
+        long tiempoMinIcluPlan = 0, tiempoFreeInternationalCall = 0, tiempoMinAdicionalesTigo = 0,
+                tiempoMinTigoFijoAdicional = 0, tiempoMinAdicionalOtrosOperadores = 0, tiempoMinNumerosAsterisco = 0, tiempoMinDestinosInternacionales = 0, tiempoMinDestinosInternacionalesIncluPlan = 0,
+                tiempoMinTigoFijo = 0, tiempoMinTigoFijoOtrosOperadores = 0;
+        
+        List<Roaming> llamadasRoaming = new ArrayList<Roaming>(), mensajesRoaming = new ArrayList<Roaming>(); 
+        List<RoamingNav> navRoaming = new ArrayList<RoamingNav>();
+
+        Double montoLlamadasRoaming = 0.0, montoMensajesRoaming = 0.0, montoNavRoaming = 0.0;
+
+        long tiempoLlamadasRoaming = 0, tiempoMensajesRoaming = 0, tiempoNavRoaming = 0;
+        
+        //CLASS CLOSE
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        final PdfWriter writer = new PdfWriter(out);
+        final PdfDocument pdfDoc = new PdfDocument(writer);
+        Document document = null;
+        //CLASS INVOICE
+        final PageTemplate PageTemplate = new PageTemplate();
+        final ResumenInformation coustumer = new ResumenInformation();
+        final Customers customersInformation = new Customers(objBill);
+        final DataInvoice dateInvoiceInformation = new DataInvoice(objBill, numberDEI, cai, params);
+        final ValuePay value = new ValuePay(objBill, this.utils);
+        final PlanTableDetail detail = new PlanTableDetail();
+        final CallTables titleHeaderTable = new CallTables();
+        final PageContent content = new PageContent(this.utils);
+        try {
+            if (!objBill.getBILLRUN().get(0).getACCTINFO().get(0).getCROSSPAYSUBS().isEmpty()) {
+                for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY calls : objBill.getBILLRUN().get(0).getACCTINFO().get(0).getCROSSPAYSUBS().get(0).getDETAILCHARGE().getCDRDISPLAYCATEGORY()) {
+
+                    if ("Minutos Incluidos en Plan".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minIcluPlan.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinIcluPlan = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinIcluPlan + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinIcluPlan = tiempoMinIcluPlan + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Free International Call".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            freeInternationalCall.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoFreeInternationalCall = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoFreeInternationalCall + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoFreeInternationalCall = tiempoFreeInternationalCall + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos Adicionales a Tigo".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minAdicionalesTigo.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinAdicionalesTigo = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinAdicionalesTigo + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinAdicionalesTigo = tiempoMinAdicionalesTigo + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Min.Tigo-Fijo Adicional".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minTigoFijoAdicional.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinTigoFijoAdicional = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinTigoFijoAdicional + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinTigoFijoAdicional = tiempoMinTigoFijoAdicional + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos Adicionales Otros Operadores".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minAdicionalOtrosOperadores.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinAdicionalOtrosOperadores = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinAdicionalOtrosOperadores + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinAdicionalOtrosOperadores = tiempoMinAdicionalOtrosOperadores + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos a Números Asterisco".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minNumerosAsterisco.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinNumerosAsterisco = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinNumerosAsterisco + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinNumerosAsterisco = tiempoMinNumerosAsterisco + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos Destinos Internacionales".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minDestinosInternacionales.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinDestinosInternacionales = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinDestinosInternacionales + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinDestinosInternacionales = tiempoMinDestinosInternacionales + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos Internacionales Incluidos en Plan".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minDestinosInternacionalesIncluPlan.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinDestinosInternacionalesIncluPlan = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinDestinosInternacionalesIncluPlan + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinDestinosInternacionalesIncluPlan = tiempoMinDestinosInternacionalesIncluPlan + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos Adicionales Tigo-Fijo".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minTigoFijo.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinTigoFijo = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinTigoFijo + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinTigoFijo = tiempoMinTigoFijo + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos Adicionales Otros Operadores Fijos".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minTigoFijoOtrosOperadores.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinTigoFijoOtrosOperadores = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinTigoFijoOtrosOperadores + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinTigoFijoOtrosOperadores = tiempoMinTigoFijoOtrosOperadores + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    int contadorRoamingCall = 1, contadorRoamingMessage = 1, contadorRoamingNav = 1;
+                    if ("Minutos llamadas entrantes".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                    	for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            llamadasRoaming.add(new Roaming(String.valueOf(contadorRoamingCall), this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), duracion, objBill.getBILLRUN().get(0).getACCTINFO().get(0).getCROSSPAYSUBS().get(0).getPRIMARYIDENTIFIER(), objBill.getBILLRUN().get(0).getACCTINFO().get(0).getCROSSPAYSUBS().get(0).getPRIMARYIDENTIFIER(), cdrs.getROAMINGOPERATOR(), utils.formatAmountFour(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),4))));
+                            contadorRoamingCall = contadorRoamingCall + 1;
+                            montoLlamadasRoaming = Double.valueOf(utils.formatAmountFour(utils.roundOutDecimal(montoLlamadasRoaming + Double.valueOf(cdrs.getCHGAMT()),4)));
+                            tiempoLlamadasRoaming = tiempoLlamadasRoaming + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos llamadas Salientes".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                    	for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            llamadasRoaming.add(new Roaming(String.valueOf(contadorRoamingCall), this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), duracion, objBill.getBILLRUN().get(0).getACCTINFO().get(0).getCROSSPAYSUBS().get(0).getPRIMARYIDENTIFIER(), msisdn, cdrs.getROAMINGOPERATOR(), utils.formatAmountFour(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),4))));
+                            contadorRoamingCall = contadorRoamingCall + 1;
+                            montoLlamadasRoaming = Double.valueOf(utils.formatAmountFour(utils.roundOutDecimal(montoLlamadasRoaming + Double.valueOf(cdrs.getCHGAMT()),4)));
+                            tiempoLlamadasRoaming = tiempoLlamadasRoaming + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Mensajes Salientes".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                    	for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            mensajesRoaming.add(new Roaming(String.valueOf(contadorRoamingMessage), this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), cdrs.getVOLUME() + ".00", objBill.getBILLRUN().get(0).getACCTINFO().get(0).getCROSSPAYSUBS().get(0).getPRIMARYIDENTIFIER(), msisdn, cdrs.getROAMINGOPERATOR(), utils.formatAmountFour(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),4))));
+                            contadorRoamingMessage = contadorRoamingMessage + 1;
+                            montoMensajesRoaming = Double.valueOf(utils.formatAmountFour(utils.roundOutDecimal(montoMensajesRoaming + Double.valueOf(cdrs.getCHGAMT()),4)));
+                            tiempoMensajesRoaming = tiempoMensajesRoaming + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Navegación – GPRS".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                    	for (hn.com.tigo.core.invoice.xml.jaxb.BILLINFO.BILLRUN.ACCTINFO.CROSSPAYSUBS.DETAILCHARGE.CDRDISPLAYCATEGORY.CDRINFO cdrs : calls.getCDRINFO()) {
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            
+                            navRoaming.add(new RoamingNav(String.valueOf(contadorRoamingNav), this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), cdrs.getVOLUME() + ".0000", "internet.tigo.hn", cdrs.getROAMINGOPERATOR(), utils.formatAmountFour(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),4))));
+                            contadorRoamingNav = contadorRoamingNav + 1;
+                            montoNavRoaming = Double.valueOf(utils.formatAmountFour(utils.roundOutDecimal(montoNavRoaming + Double.valueOf(cdrs.getCHGAMT()),4)));
+                            tiempoNavRoaming = tiempoNavRoaming + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                }
+            } else if (!objBill.getBILLRUN().get(0).getACCTINFO().get(0).getSUBSINFO().isEmpty()) {
+                for (CDRDISPLAYCATEGORY calls : objBill.getBILLRUN().get(0).getACCTINFO().get(0).getSUBSINFO().get(0).getDETAILCHARGE().getCDRDISPLAYCATEGORY()) {
+                    if ("Minutos Incluidos en Plan".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            minIcluPlan.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinIcluPlan = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinIcluPlan + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinIcluPlan = tiempoMinIcluPlan + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Free International Call".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            freeInternationalCall.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoFreeInternationalCall = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoFreeInternationalCall + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoFreeInternationalCall = tiempoFreeInternationalCall + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos Adicionales a Tigo".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            minAdicionalesTigo.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinAdicionalesTigo = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinAdicionalesTigo + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinAdicionalesTigo = tiempoMinAdicionalesTigo + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Min.Tigo-Fijo Adicional".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minTigoFijoAdicional.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinTigoFijoAdicional = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinTigoFijoAdicional + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinTigoFijoAdicional = tiempoMinTigoFijoAdicional + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos Adicionales Otros Operadores".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minAdicionalOtrosOperadores.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinAdicionalOtrosOperadores = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinAdicionalOtrosOperadores + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinAdicionalOtrosOperadores = tiempoMinAdicionalOtrosOperadores + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos a Números Asterisco".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minNumerosAsterisco.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinNumerosAsterisco = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinNumerosAsterisco + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinNumerosAsterisco = tiempoMinNumerosAsterisco + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos Destinos Internacionales".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minDestinosInternacionales.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinDestinosInternacionales = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinDestinosInternacionales + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinDestinosInternacionales = tiempoMinDestinosInternacionales + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos Internacionales Incluidos en Plan".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minDestinosInternacionalesIncluPlan.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinDestinosInternacionalesIncluPlan = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinDestinosInternacionalesIncluPlan + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinDestinosInternacionalesIncluPlan = tiempoMinDestinosInternacionalesIncluPlan + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos Adicionales Tigo-Fijo".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minTigoFijo.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinTigoFijo = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinTigoFijo + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinTigoFijo = tiempoMinTigoFijo + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos Adicionales Otros Operadores Fijos".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                        for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            //duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            minTigoFijoOtrosOperadores.add(new Calls(this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), msisdn, duracion, " $          " + utils.formatAmount(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),2))));
+                            montoMinTigoFijoOtrosOperadores = Double.valueOf(utils.formatAmount(utils.roundOutDecimal(montoMinTigoFijoOtrosOperadores + Double.valueOf(cdrs.getCHGAMT()),2)));
+                            tiempoMinTigoFijoOtrosOperadores = tiempoMinTigoFijoOtrosOperadores + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    int contadorRoamingCall = 1, contadorRoamingMessage = 1, contadorRoamingNav = 1;
+                    if ("Minutos llamadas entrantes".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                    	for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            llamadasRoaming.add(new Roaming(String.valueOf(contadorRoamingCall), this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), duracion, objBill.getBILLRUN().get(0).getACCTINFO().get(0).getSUBSINFO().get(0).getPRIMARYIDENTIFIER(), objBill.getBILLRUN().get(0).getACCTINFO().get(0).getSUBSINFO().get(0).getPRIMARYIDENTIFIER(), cdrs.getROAMINGOPERATOR(), utils.formatAmountFour(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),4))));
+                            contadorRoamingCall = contadorRoamingCall + 1;
+                            montoLlamadasRoaming = Double.valueOf(utils.formatAmountFour(utils.roundOutDecimal(montoLlamadasRoaming + Double.valueOf(cdrs.getCHGAMT()),4)));
+                            tiempoLlamadasRoaming = tiempoLlamadasRoaming + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Minutos llamadas Salientes".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                    	for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            String duracion = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            String tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(cdrs.getVOLUME()) / 60)).replace(".", ":");
+                            String[] tiempoSeparado = tiempoBase.split(":");
+                            long tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                            tiempoMinutos = Long.valueOf(cdrs.getVOLUME()) - tiempoMinutos;
+                            if (tiempoMinutos < 10) {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                            } else {
+                                duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                            }
+                            llamadasRoaming.add(new Roaming(String.valueOf(contadorRoamingCall), this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), duracion, objBill.getBILLRUN().get(0).getACCTINFO().get(0).getSUBSINFO().get(0).getPRIMARYIDENTIFIER(), msisdn, cdrs.getROAMINGOPERATOR(), utils.formatAmountFour(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),4))));
+                            contadorRoamingCall = contadorRoamingCall + 1;
+                            montoLlamadasRoaming = Double.valueOf(utils.formatAmountFour(utils.roundOutDecimal(montoLlamadasRoaming + Double.valueOf(cdrs.getCHGAMT()),4)));
+                            tiempoLlamadasRoaming = tiempoLlamadasRoaming + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Mensajes Salientes".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                    	for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            String msisdn = "";
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            msisdn = cdrs.getOTHERNUM();
+                            
+                            mensajesRoaming.add(new Roaming(String.valueOf(contadorRoamingMessage), this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), cdrs.getVOLUME() + ".00", objBill.getBILLRUN().get(0).getACCTINFO().get(0).getSUBSINFO().get(0).getPRIMARYIDENTIFIER(), msisdn, cdrs.getROAMINGOPERATOR(), utils.formatAmountFour(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),4))));
+                            contadorRoamingMessage = contadorRoamingMessage + 1;
+                            montoMensajesRoaming = Double.valueOf(utils.formatAmountFour(utils.roundOutDecimal(montoMensajesRoaming + Double.valueOf(cdrs.getCHGAMT()),4)));
+                            tiempoMensajesRoaming = tiempoMensajesRoaming + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                    if ("Navegación – GPRS".equalsIgnoreCase(calls.getCDRDISPLAYCATEGORY())) {
+                    	for (CDRINFO cdrs : calls.getCDRINFO()) {
+                            Date fechaCBS = this.utils.dfcbs.parse(cdrs.getSTARTTIME());
+                            
+                            navRoaming.add(new RoamingNav(String.valueOf(contadorRoamingNav), this.utils.dfcbsFecha.format(fechaCBS), this.utils.dfcbsHora.format(fechaCBS), cdrs.getVOLUME() + ".0000", "internet.tigo.hn", cdrs.getROAMINGOPERATOR(), utils.formatAmountFour(utils.roundOutDecimal(Double.valueOf(cdrs.getCHGAMT()),4))));
+                            contadorRoamingNav = contadorRoamingNav + 1;
+                            montoNavRoaming = Double.valueOf(utils.formatAmountFour(utils.roundOutDecimal(montoNavRoaming + Double.valueOf(cdrs.getCHGAMT()),4)));
+                            tiempoNavRoaming = tiempoNavRoaming + Long.valueOf(cdrs.getVOLUME());
+                        }
+                    }
+                }
+            }
+            logger.info(Calendar.getInstance().getTime() + "- Id:" + idDi + " - " + InvoiceConstantListener.mensageLoggerFirtPage);
+            pdfDoc.addNewPage();
+            document = new Document(pdfDoc);
+            document.setMargins(InvoiceConstantListener.constMarginZero, InvoiceConstantListener.constDocumentMarginTop,
+                    InvoiceConstantListener.constMarginZero, InvoiceConstantListener.constDocumentMarginDown);
+            PageTemplate.firstPage(document, objBill);
+            content.firstPageContent(value, dateInvoiceInformation, customersInformation, document, coustumer, detail, objBill, deadLine, invoiceInit, invoiceEnd);
+            String duracion = "";
+            String tiempoBase = "";
+            String[] tiempoSeparado;
+            boolean newPage = false;
+            long tiempoMinutos = 0;
+            if (!minIcluPlan.isEmpty()) {
+                tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(tiempoMinIcluPlan) / 60)).replace(".", ":");
+                tiempoSeparado = tiempoBase.split(":");
+                tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                tiempoMinutos = tiempoMinIcluPlan - tiempoMinutos;
+                if (tiempoMinutos < 10) {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                } else {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                }
+                if(!newPage) {
+                	PageTemplate.newPage(document, pdfDoc, objBill, numberDEI);
+                	newPage = true;
+                }
+                montoMinIcluPlan = utils.roundOutDecimal(montoMinIcluPlan, 2);
+                content.callPageContent(minIcluPlan, titleHeaderTable, document, pdfDoc, PageTemplate,
+                        "TOTAL Minutos Incluidos en Plan ", duracion, "$          " + String.valueOf(this.utils.formatAmount(montoMinIcluPlan)), objBill, numberDEI);
+            }
+                ////////////////////////////////////////////////////////////////////
+            if (!freeInternationalCall.isEmpty()) {
+            	tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(tiempoFreeInternationalCall) / 60)).replace(".", ":");
+                tiempoSeparado = tiempoBase.split(":");
+                tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                tiempoMinutos = tiempoFreeInternationalCall - tiempoMinutos;
+                if (tiempoMinutos < 10) {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                } else {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                }
+                if(!newPage) {
+                	PageTemplate.newPage(document, pdfDoc, objBill, numberDEI);
+                	newPage = true;
+                }
+                montoFreeInternationalCall = utils.roundOutDecimal(montoFreeInternationalCall, 2);
+                content.callPageContent(freeInternationalCall, titleHeaderTable, document, pdfDoc, PageTemplate,
+                        "TOTAL Free International Call ", duracion, "$          " + String.valueOf(this.utils.formatAmount(montoFreeInternationalCall)), objBill, numberDEI);
+            }
+                ////////////////////////////////////////////////////////////////////
+            if (!minAdicionalesTigo.isEmpty()) {
+            	tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(tiempoMinAdicionalesTigo) / 60)).replace(".", ":");
+                tiempoSeparado = tiempoBase.split(":");
+                tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                tiempoMinutos = tiempoMinAdicionalesTigo - tiempoMinutos;
+                if (tiempoMinutos < 10) {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                } else {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                }
+                if(!newPage) {
+                	PageTemplate.newPage(document, pdfDoc, objBill, numberDEI);
+                	newPage = true;
+                }
+                montoMinAdicionalesTigo = utils.roundOutDecimal(montoMinAdicionalesTigo, 2);
+                content.callPageContent(minAdicionalesTigo, titleHeaderTable, document, pdfDoc, PageTemplate,
+                        "TOTAL Minutos Adicionales a Tigo ", duracion, "$          " + String.valueOf(this.utils.formatAmount(montoMinAdicionalesTigo)), objBill, numberDEI);
+            }
+                ////////////////////////////////////////////////////////////////////
+            if (!minTigoFijoAdicional.isEmpty()) {
+            	tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(tiempoMinTigoFijoAdicional) / 60)).replace(".", ":");
+                tiempoSeparado = tiempoBase.split(":");
+                tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                tiempoMinutos = tiempoMinTigoFijoAdicional - tiempoMinutos;
+                if (tiempoMinutos < 10) {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                } else {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                }
+                if(!newPage) {
+                	PageTemplate.newPage(document, pdfDoc, objBill, numberDEI);
+                	newPage = true;
+                }
+                montoMinTigoFijoAdicional = utils.roundOutDecimal(montoMinTigoFijoAdicional, 2);
+                content.callPageContent(minTigoFijoAdicional, titleHeaderTable, document, pdfDoc, PageTemplate,
+                        "TOTAL Min.Tigo-Fijo Adicional ", duracion, "$          " + String.valueOf(this.utils.formatAmount(montoMinTigoFijoAdicional)), objBill, numberDEI);
+            }
+                ////////////////////////////////////////////////////////////////////
+            if (!minAdicionalOtrosOperadores.isEmpty()) {
+            	tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(tiempoMinAdicionalOtrosOperadores) / 60)).replace(".", ":");
+                tiempoSeparado = tiempoBase.split(":");
+                tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                tiempoMinutos = tiempoMinAdicionalOtrosOperadores - tiempoMinutos;
+                if (tiempoMinutos < 10) {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                } else {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                }
+                if(!newPage) {
+                	PageTemplate.newPage(document, pdfDoc, objBill, numberDEI);
+                	newPage = true;
+                }
+                montoMinAdicionalOtrosOperadores = utils.roundOutDecimal(montoMinAdicionalOtrosOperadores, 2);
+                content.callPageContent(minAdicionalOtrosOperadores, titleHeaderTable, document, pdfDoc, PageTemplate,
+                        "TOTAL Minutos Adicionales Otros Operadores ", duracion, "$          " + String.valueOf(this.utils.formatAmount(montoMinAdicionalOtrosOperadores)), objBill, numberDEI);
+            }
+                ////////////////////////////////////////////////////////////////////
+            if (!minNumerosAsterisco.isEmpty()) {
+            	tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(tiempoMinNumerosAsterisco) / 60)).replace(".", ":");
+                tiempoSeparado = tiempoBase.split(":");
+                tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                tiempoMinutos = tiempoMinNumerosAsterisco - tiempoMinutos;
+                if (tiempoMinutos < 10) {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                } else {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                }
+                if(!newPage) {
+                	PageTemplate.newPage(document, pdfDoc, objBill, numberDEI);
+                	newPage = true;
+                }
+                montoMinNumerosAsterisco = utils.roundOutDecimal(montoMinNumerosAsterisco, 2);
+                content.callPageContent(minNumerosAsterisco, titleHeaderTable, document, pdfDoc, PageTemplate,
+                        "TOTAL Minutos a Números Asterisco ", duracion, "$          " + String.valueOf(this.utils.formatAmount(montoMinNumerosAsterisco)), objBill, numberDEI);
+            }
+                ////////////////////////////////////////////////////////////////////
+            if (!minDestinosInternacionales.isEmpty()) {
+            	tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(tiempoMinDestinosInternacionales) / 60)).replace(".", ":");
+                tiempoSeparado = tiempoBase.split(":");
+                tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                tiempoMinutos = tiempoMinDestinosInternacionales - tiempoMinutos;
+                if (tiempoMinutos < 10) {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                } else {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                }
+                if(!newPage) {
+                	PageTemplate.newPage(document, pdfDoc, objBill, numberDEI);
+                	newPage = true;
+                }
+                montoMinDestinosInternacionales = utils.roundOutDecimal(montoMinDestinosInternacionales, 2);
+                content.callPageContent(minDestinosInternacionales, titleHeaderTable, document, pdfDoc, PageTemplate,
+                        "TOTAL Minutos Destinos Internacionales ", duracion, "$          " + String.valueOf(this.utils.formatAmount(montoMinDestinosInternacionales)), objBill, numberDEI);
+            }
+            ////////////////////////////////////////////////////////////////////
+            if (!minDestinosInternacionalesIncluPlan.isEmpty()) {
+            	tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(tiempoMinDestinosInternacionalesIncluPlan) / 60)).replace(".", ":");
+                tiempoSeparado = tiempoBase.split(":");
+                tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                tiempoMinutos = tiempoMinDestinosInternacionalesIncluPlan - tiempoMinutos;
+                if (tiempoMinutos < 10) {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                } else {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                }
+                if(!newPage) {
+                	PageTemplate.newPage(document, pdfDoc, objBill, numberDEI);
+                	newPage = true;
+                }
+                montoMinDestinosInternacionalesIncluPlan = utils.roundOutDecimal(montoMinDestinosInternacionalesIncluPlan, 2);
+                content.callPageContent(minDestinosInternacionalesIncluPlan, titleHeaderTable, document, pdfDoc, PageTemplate,
+                        "TOTAL Minutos Internacionales Incluidos en Plan ", duracion, "$          " + String.valueOf(this.utils.formatAmount(montoMinDestinosInternacionalesIncluPlan)), objBill, numberDEI);
+            }
+            ////////////////////////////////////////////////////////////////////
+            if (!minTigoFijo.isEmpty()) {
+            	tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(tiempoMinTigoFijo) / 60)).replace(".", ":");
+                tiempoSeparado = tiempoBase.split(":");
+                tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                tiempoMinutos = tiempoMinTigoFijo - tiempoMinutos;
+                if (tiempoMinutos < 10) {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                } else {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                }
+                if(!newPage) {
+                	PageTemplate.newPage(document, pdfDoc, objBill, numberDEI);
+                	newPage = true;
+                }
+                montoMinTigoFijo = utils.roundOutDecimal(montoMinTigoFijo, 2);
+                content.callPageContent(minTigoFijo, titleHeaderTable, document, pdfDoc, PageTemplate,
+                        "TOTAL Minutos Adicionales Tigo-Fijo ", duracion, "$          " + String.valueOf(this.utils.formatAmount(montoMinTigoFijo)), objBill, numberDEI);
+            }
+            ////////////////////////////////////////////////////////////////////
+            if (!minTigoFijoOtrosOperadores.isEmpty()) {
+            	tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(tiempoMinTigoFijoOtrosOperadores) / 60)).replace(".", ":");
+                tiempoSeparado = tiempoBase.split(":");
+                tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                tiempoMinutos = tiempoMinTigoFijoOtrosOperadores - tiempoMinutos;
+                if (tiempoMinutos < 10) {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                } else {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                }
+                if(!newPage) {
+                	PageTemplate.newPage(document, pdfDoc, objBill, numberDEI);
+                	newPage = true;
+                }
+                montoMinTigoFijoOtrosOperadores = utils.roundOutDecimal(montoMinTigoFijoOtrosOperadores, 2);
+                content.callPageContent(minTigoFijoOtrosOperadores, titleHeaderTable, document, pdfDoc, PageTemplate,
+                        "TOTAL Minutos Adicionales Otros Operadores Fijos ", duracion, "$          " + String.valueOf(this.utils.formatAmount(montoMinTigoFijoOtrosOperadores)), objBill, numberDEI);
+            }
+            if (!minIcluPlan.isEmpty() || !freeInternationalCall.isEmpty() || !minAdicionalesTigo.isEmpty() || !minTigoFijoAdicional.isEmpty() || !minAdicionalOtrosOperadores.isEmpty() || !minNumerosAsterisco.isEmpty() || !minDestinosInternacionales.isEmpty() || !minDestinosInternacionalesIncluPlan.isEmpty() || !minTigoFijo.isEmpty() || !minTigoFijoOtrosOperadores.isEmpty()) {
+                //Final Page
+                //PageTemplate.newPageAll(document, pdfDoc, objBill, numberDEI);
+                long time = tiempoMinIcluPlan + tiempoFreeInternationalCall + tiempoMinAdicionalesTigo + tiempoMinTigoFijoAdicional + tiempoMinAdicionalOtrosOperadores + tiempoMinNumerosAsterisco + tiempoMinDestinosInternacionales + tiempoMinDestinosInternacionalesIncluPlan + tiempoMinTigoFijo + tiempoMinTigoFijoOtrosOperadores;
+                tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(time) / 60)).replace(".", ":");
+                tiempoSeparado = tiempoBase.split(":");
+                tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                tiempoMinutos = time - tiempoMinutos;
+                if (tiempoMinutos < 10) {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                } else {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                }
+                content.callFinalPageContent(titleHeaderTable, document, pdfDoc, PageTemplate, objBill, numberDEI, "$        " + utils.formatAmount(montoMinIcluPlan + montoFreeInternationalCall + montoMinAdicionalesTigo + montoMinTigoFijoAdicional + montoMinAdicionalOtrosOperadores + montoMinNumerosAsterisco + montoMinDestinosInternacionales + montoMinDestinosInternacionalesIncluPlan + montoMinTigoFijo + montoMinTigoFijoOtrosOperadores), "$  0.0", "$        " + utils.formatAmount(montoMinIcluPlan + montoFreeInternationalCall + montoMinAdicionalesTigo + montoMinTigoFijoAdicional + montoMinAdicionalOtrosOperadores + montoMinNumerosAsterisco + montoMinDestinosInternacionales + montoMinDestinosInternacionalesIncluPlan + montoMinTigoFijo + montoMinTigoFijoOtrosOperadores), duracion, "0:0", duracion);
+            }
+            if(!llamadasRoaming.isEmpty()) {
+            	tiempoBase = String.valueOf(this.utils.formatAmount(Double.valueOf(tiempoLlamadasRoaming) / 60)).replace(".", ":");
+                tiempoSeparado = tiempoBase.split(":");
+                tiempoMinutos = 60 * Long.valueOf(tiempoSeparado[0]);
+                tiempoMinutos = tiempoLlamadasRoaming - tiempoMinutos;
+                if (tiempoMinutos < 10) {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":0" + tiempoMinutos;
+                } else {
+                    duracion = utils.spaceCeroBefore(tiempoSeparado[0], 2 - tiempoSeparado[0].length()) + ":" + utils.spaceCero(String.valueOf(tiempoMinutos), 2 - Integer.valueOf(String.valueOf(tiempoMinutos).length()));
+                }
+                
+                PageTemplate.newPageRoaming(document, pdfDoc, objBill, numberDEI, 0, new ResumenInformation());
+                montoLlamadasRoaming = utils.roundOutDecimal(montoLlamadasRoaming, 4);
+                llamadasRoaming.add(new Roaming(" ", " ", " Total Min.", duracion, " ", " ", "Total Valor", String.valueOf(utils.formatAmountFour(montoLlamadasRoaming))));
+                content.callPageContentRoaming(llamadasRoaming, titleHeaderTable, document, pdfDoc, PageTemplate,
+                        "TOTAL", duracion, "SALDO TOTAL", objBill, numberDEI, 0, new ResumenInformation());
+            }
+            if(!mensajesRoaming.isEmpty()) {
+                PageTemplate.newPageRoaming(document, pdfDoc, objBill, numberDEI, 1, new ResumenInformation());
+                montoMensajesRoaming = utils.roundOutDecimal(montoMensajesRoaming, 4);
+                mensajesRoaming.add(new Roaming(" ", " ", " Total Msj.", String.valueOf(tiempoMensajesRoaming) + ".00", " ", " ", "Total Valor", String.valueOf(utils.formatAmountFour(montoMensajesRoaming))));
+                content.callPageContentRoaming(mensajesRoaming, titleHeaderTable, document, pdfDoc, PageTemplate,
+                        "TOTAL", String.valueOf(tiempoMensajesRoaming), "SALDO TOTAL", objBill, numberDEI, 1, new ResumenInformation());
+            }
+            if(!navRoaming.isEmpty()) {
+            	 PageTemplate.newPageRoaming(document, pdfDoc, objBill, numberDEI, 2, new ResumenInformation());
+            	 montoNavRoaming = utils.roundOutDecimal(montoNavRoaming, 4);
+            	 navRoaming.add(new RoamingNav(" ", " ", " Total Nav.", String.valueOf(tiempoNavRoaming) + ".0000", " ", "Total Valor", String.valueOf(utils.formatAmountFour(montoNavRoaming))));
+                 content.callPageContentRoamingNav(navRoaming, titleHeaderTable, document, pdfDoc, PageTemplate,
+                         "TOTAL", String.valueOf(tiempoNavRoaming) + ".0000", "SALDO TOTAL", objBill, numberDEI, 2, new ResumenInformation());
+            }
+            document.close();
+            encodedFile = "data:application/pdf;base64," + base64.encodeToString(out.toByteArray());
+        } catch (Exception e) {
+            throw new Exception("Error al Generar Base 64: " + e.getMessage(), e);
+        } finally {
+            if (pdfDoc != null) {
+                pdfDoc.close();
+            }
+            if (document != null) {
+                document.close();
+            }
+            if (out != null) {
+                out.close();
+            }
+            if (writer != null) {
+                writer.close();
+            }
+        }
+        return encodedFile;
+    }
+
+    public List<DetailInvoiceItemsResponseModel> getItems(BILLINFO objBill) throws JsonProcessingException {
+        List<DetailInvoiceItemsResponseModel> items = new ArrayList<>();
+        for (BILLINFO.BILLRUN.ACCTINFO.BILLEDCHARGESUMM.DISPFEECATEGORY category : objBill.getBILLRUN().get(0).getACCTINFO().get(0).getBILLEDCHARGESUMM().getDISPFEECATEGORY()) {
+            for (BILLINFO.BILLRUN.ACCTINFO.BILLEDCHARGESUMM.DISPFEECATEGORY.CATEGORYCHARGESUMM categorychargesumm : category.getCATEGORYCHARGESUMM()) {
+                DetailInvoiceItemsResponseModel item = new DetailInvoiceItemsResponseModel();
+                item.setChgfeewotax(categorychargesumm.getCHGFEEWOTAX());
+                item.setChgfeewtax(categorychargesumm.getCHGFEEWTAX());
+                item.setDesc(categorychargesumm.getDESC());
+                items.add(item);
+            }
+        }
+        return items;
+    }
+}

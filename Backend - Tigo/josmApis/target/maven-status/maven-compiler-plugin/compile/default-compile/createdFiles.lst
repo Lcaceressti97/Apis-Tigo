@@ -1,0 +1,13 @@
+hn\com\josm\dto\requestBpmn.class
+hn\com\josm\dto\GeneralResponse.class
+hn\com\josm\josmapi\ApplicationConfig.class
+hn\com\josm\entity\GatewayLogEntity.class
+hn\com\josm\manager\JosmManager.class
+hn\com\josm\entity\GatewayLog2Entity.class
+hn\com\josm\entity\BpmVersionEntity.class
+hn\com\josm\dto\GatewayLogDTO.class
+hn\com\josm\utils\JosmConstantListener.class
+hn\com\josm\dto\BpmVersionDTO.class
+hn\com\josm\dto\requestJosmModel.class
+hn\com\josm\dto\DTO.class
+hn\com\josm\josmapi\JosmResource.class

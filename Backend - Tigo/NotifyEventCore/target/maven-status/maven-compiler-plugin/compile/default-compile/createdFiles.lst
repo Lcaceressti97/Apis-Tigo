@@ -1,0 +1,17 @@
+hn\com\tigo\invoice\dto\ConfigurationEvents.class
+hn\com\tigo\invoice\dto\AdditionalParameters.class
+hn\com\tigo\invoice\core\ApacheHttpUrlConnection.class
+hn\com\tigo\invoice\impl\NotifyEventsImpl.class
+hn\com\tigo\invoice\utils\EnumHeaderRequest.class
+hn\com\tigo\invoice\dto\NotifyMessageDTO.class
+hn\com\tigo\invoice\dto\ParameterArray.class
+hn\com\tigo\invoice\dto\AttributeValuePair.class
+hn\com\tigo\invoice\core\IdleConnectionMonitorThread.class
+hn\com\tigo\invoice\dto\DetailsEvents.class
+hn\com\tigo\invoice\dto\GeneralResponse.class
+hn\com\tigo\invoice\dto\Parameter.class
+hn\com\tigo\invoice\dto\ParameterType.class
+hn\com\tigo\invoice\dto\TaskRequestType.class
+hn\com\tigo\invoice\interfaces\INotifyEvents.class
+.netbeans_automatic_build
+hn\com\tigo\invoice\dto\SimpleOrderRequest.class

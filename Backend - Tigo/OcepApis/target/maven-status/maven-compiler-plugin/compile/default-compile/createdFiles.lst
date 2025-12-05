@@ -1,0 +1,8 @@
+hn\com\tigo\ocep\OcepManager\OcepManager.class
+hn\com\tigo\ocep\entity\LogProcessEventEntity.class
+hn\com\tigo\ocep\ApplicationConfig.class
+hn\com\tigo\ocep\dto\LogProcessEventDTO.class
+hn\com\tigo\ocep\utils\OcepConstantListener.class
+hn\com\tigo\ocep\dto\GeneralResponse.class
+hn\com\tigo\ocep\dto\DTO.class
+hn\com\tigo\ocep\OcepApis.class

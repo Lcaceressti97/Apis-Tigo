@@ -1,0 +1,210 @@
+package hn.com.tigo.security.util;
+
+/**
+ * Class InvoiceConstantListener.
+ * 
+ * @author Leonardo Vijil
+ * @since 26/6/2020
+ */
+public final class SecurityCpeConstantListener {	
+	
+	/** Attribute that determine the Constant DATASOURCE_CPE. */
+	public static final String DATASOURCE_CPE = "Invoice";
+	 
+	/** Attribute that determine the Constant MESSAGE_ERROR_PROCESS. */
+	public static final String MESSAGE_ERROR_PROCESS = " Processing error";
+	
+	/** Attribute that determine the Constant MESSAGE_ERROR_PERSISTENCE. */
+	public static final String MESSAGE_ERROR_PERSISTENCE = " Error Connection.";
+	
+	/** Attribute that determine the Constant NAME_LISTENER. */
+	public static final String NAME_LISTENER = "InvoiceProcessListener ";
+	
+	/** Attribute that determine the Constant MESSAGE_REQUEST_PROCESS. */
+	public static final String MESSAGE_REQUEST_PROCESS = "processed request";
+	
+	/** Attribute that determine the Constant RUN_INIT. */
+	public static final String RUN_INIT = "ProcessQueueWorker.run()";
+	
+	/** Attribute that determine the Constant TERMINATE_EXCEPTION. */
+	public static final String TERMINATE_EXCEPTION = "terminated. Exception: ";
+	
+	/** Attribute that determine the Constant CODE_EXITO. */
+	public static final String CODE_EXITO = "0";
+	
+        /** Attribute that determine the Constant CODE_NO_DATA. */
+	public static final String CODE_NO_DATA = "100";
+	
+        
+	/** Attribute that determine the Constant MESSAGE_NO_DATA. */
+	public static final String MESSAGE_NO_DATA = "No data found.";	
+        
+        public static final String ADAPTER_NOT_AVAILABLE = "adapter not available.";
+        
+        public static final String INVALID_TOKEN = "Invalid token";
+
+        public static final String ADAPTER_AVAILABLE = "adapter available.";
+        
+        /** Attribute that determine the Constant MESSAGE_SUCESS. */
+	public static final String MESSAGE_SUCESS = "Operation successful.";
+        
+        /** Attribute that determine the Constant MESSAGE_ERROR_DB. */
+	public static final String MESSAGE_ERROR_DB = "Error ocurred in data base";
+	
+	/** Attribute that determine the Constant INIT_PROCESS_LOGER. */
+	public static final String INIT_PROCESS_LOGER = "Init process: ";
+        
+        /** Attribute that determine the Constant END_PROCESS_LOGER. */
+	public static final String END_PROCESS_LOGER = "End process: ";
+	
+        /** Attribute that determine the Constant INVOICE_NOT_FOUND. */
+	public static final String INVOICE_NOT_FOUND = "No data Invoice";
+	
+        /** Attribute that determine the Constant INVOICE_FOUND. */
+	public static final String INVOICE_FOUND = "Invoice found.";
+	
+        
+        /** Attribute that determine the Constant PREINVOICE_NOT_FOUND. */
+	public static final String PREINVOICE_NOT_FOUND = "No Pre-invoice found";
+	
+        /** Attribute that determine the Constant CURRENT_INVALID. */
+	public static final String CURRENT_INVALID = "current no valid.";
+	
+        
+        /** Attribute that determine the Constant INVOICE_NOT_ACCOUNT_BILL. */
+	public static final String INVOICE_NOT_ACCOUNT_BILL = "No information was found in AccountBill";
+	        
+        /** Attribute that determine the Constant MAJOR_START_DATE. */
+	public static final String MAJOR_START_DATE = "Start date cannot be greater than the end date.";
+	
+         /** Attribute that determine the Constant MAJOR_START_DATE. */
+	public static final String LIMIT_DAYS = "The search limit cannot be more than 180 days.";
+	
+        
+	/** Attribute that determine the Constant CODE_ERROR. */
+	public static final String CODE_ERROR = "-1";
+	
+	/** Attribute that determine the Constant MESSAGE_ERROR. */
+	public static final String MESSAGE_ERROR = "ERROR TRANSACTION: ";
+	
+        /** Attribute that determine the Constant MESSAGE_CLOSE_DB. */
+	public static final String MESSAGE_CLOSE_DB = "Could not close the database";
+        
+        /** Attribute that determine the Constant SIMPLE_DARE_FORMAT. */
+	public static final String SIMPLE_DARE_FORMAT = "yyyyMMddhhmmss";
+        
+        /** Attribute that determine the Constant SIMPLE_DARE_FORMAT. */
+	public static final String SIMPLE_DATE_YYYMMDD = "yyyyMMdd";
+        
+        /** Attribute that determine the Constant ZERO_HOUR. */
+	public static final String ZERO_HOUR = "000000";
+        
+        /** Attribute that determine the Constant HOUR_2359. */
+	public static final String HOUR_2359 = "235959";
+        
+        
+	/** Attribute that determine the Constant TITLE_COMMAND. */
+	public static final String TITLE_COMMAND = "COMMAND";
+	
+	/** Attribute that determine the Constant TITLE_SLEEP. */
+	public static final String TITLE_SLEEP = "TIME_SLEEP";
+	
+	/** Attribute that determine the Constant CODE_ERROR_INT. */
+	public static final int CODE_ERROR_INT = 2;
+	
+	/** Attribute that determine the Constant ACL_ID. */
+	public static final long ACL_ID = 22;
+	
+	/** Attribute that determine the Constant CODE_ERROR_INT. */
+	public static final long STATE_DELETE = 0;
+	
+	/** Attribute that determine the Constant CODE_ERROR_INT. */
+	public static final long STATE_EXIST = 1;
+	
+	/** Attribute that determine the Constant CODE_ERROR_INT. */
+	public static final long STATE_NEW = 2;
+	
+	/** Attribute that determine the Constant MESSAGE_EXIST. */
+	public static final String MESSAGE_EXIST = "Thread already ";
+	
+	/** Attribute that determine the Constant MESSAGE_EXIST. */
+	public static boolean BOOLEAN_THREAD_ACTIVO = false;
+	
+        public static final String FORMAT_DATE_INVALID = "Invalid date format.";
+        public static final String PARAM_INVALID = "Invalid parameter. ";
+        public static final String TRANSACTION_COMPLETE= "Transaction Complete!!!";
+        
+	public static final String KEY_SPACE = "invoice";
+	public static final String TABLE_FILESTOPROCESS = "filesToProcess";
+	public static final String TABLE_LOGPROCESS = "logProcess";
+	public static final String TABLE_INVOICE = "invoice";
+	public static final String TABLE_CREDNTIALSFTP = "credentialsftp";
+	public static final String ERROR_CONECTION_CASSANDRA = "An error occurred with the cassandra server.";
+	public static final String ERROR_JSON_CONVERT="Error with json conversion";
+	public static final String  NO_FILES="There are no directories to process right now.";
+	public static final String  STATUS="Process";
+	public static final String  NO_EXISTS_DIRECTORY="There are no directories at this time.";
+	public static final String  NO_FOUND_DIRECTORY="Directory does not exist.";
+	public static final String  LOCAL_DIRECTORY="./properties/InvoiceProcessListener/";
+	public static final String  INVALID_FILE="<-Invalid file-> ";
+	public static final String  END_WITH =".XML";
+	public static final String  PATH_NO_FOUND="There are no files in the path";
+	public static final String  PROCESSING_FILE="Processing file==>";
+	public static final String  PROCESS_ERROR="Process error";
+	public static final int constMarginZero = 0;
+	public static final int constDocumentMarginTop = 1;
+	public static final int constDocumentMarginDown = 5;
+	public static final int maximumRegistrationPage = 40;
+	public static final int paramXHeaderInvoiceCallsDetail = 30;
+	public static final int paramYHeaderInvoiceCallsDetail = 780;
+	public static final int paramWidthHeaderInvoiceCallsDetail = 160;
+	public static final int paramWidthBodyInvoiceCallsDetail = 520;
+	public static final int paramWidthBodyInvoiceCallsDetailTotal = 500;
+	public static final int marginLeftBodyInvoiceCallsDetail = 46;
+	public static final int marginTopBodyInvoiceCallsDetail = 95;
+	public static final int marginRightPlanDescription = 600;
+	public static final int marginWidthPlanDescription = 500;
+	public static final int marginHeghPlanDescription = 200;
+	public static final int planGeneralNumberV = 35;
+	public static final int marginWidthPlanTotalDescription = 500;
+	public static final int sizeCostumerInformations = 7;
+	public static final int marginLeftCostumerInformations = 130;
+	public static final int marginTopCostumerInformations = -2;
+	public static final int sizeFullName = 9;
+	public static final int marginLeftFullName = 155;
+	public static final int marginTopFullName = 49;
+	public static final int tenGeneral = 11;
+	public static final int marginLeftPaydayLimit = 155;
+	public static final int marginTopPaydayLimit = 54;
+	public static final int eighGeneral = 8;
+	public static final int marginLeftGeneralBillDataAndDate = 100;
+	public static final int marginTopBillDataAndDate = -6;
+	public static final int sizePayValue = 15;
+	public static final int marginLeftPayValue = 486;
+	public static final int marginTopPayValue = -65;
+	public static final int paramYNewPageFooter = 710;
+	public static final int paramXNewPageFooter = 2;
+	public static final int paramYNewPageHeader = 750;
+	public static final int sizeCellDetail = 14;
+	public static final int marginLeftTotalTitle=18;
+	public static final int marginTotalMinutesPlan=155;
+	public static final int marginTopTotalTitle=238;
+	public static final int paramXplanTotalSubDescription = 35;
+	public static final int paramYplanTotalSubDescription = 260;
+	public static final int paramWidthplanTotalSubDescription = 500;
+	public static final String mensageLoggerFirtPage = "processing the general invoice information page";
+	public static final String mensageLoggerCallsProcess = "processing the general invoice information page";
+	public static final String imagenFooter="./properties/InvoiceProcessListener/97594203F201908-001.jpg";
+	public static final String imagenHeader="./properties/InvoiceProcessListener/original.jpg";
+	
+	/** Attribute that determine a Constant of SCHEMA. */
+	public static final String SCHEMA = "INVOICE_CONFIG";
+	
+	/** Attribute that determine a Constant of HIBERNATE_LAZY_INITIALIZER. */
+	public static final String HIBERNATE_LAZY_INITIALIZER = "hibernateLazyInitializer";
+
+	/** Attribute that determine a Constant of HANDLER. */
+	public static final String HANDLER = "handler";
+}
+
+// SwaggerEndpointParams

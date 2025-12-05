@@ -1,0 +1,4 @@
+FROM openjdk:8u191-jdk-alpine
+VOLUME /tmp
+ADD maven/${fileName}.jar ${fileName}.jar
+RUN sh -c 'touch /${fileName}'

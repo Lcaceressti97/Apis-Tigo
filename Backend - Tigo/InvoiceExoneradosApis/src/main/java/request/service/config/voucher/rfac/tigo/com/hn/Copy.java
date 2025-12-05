@@ -1,0 +1,97 @@
+
+package request.service.config.voucher.rfac.tigo.com.hn;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import javax.xml.bind.annotation.XmlAccessType;
+import javax.xml.bind.annotation.XmlAccessorType;
+import javax.xml.bind.annotation.XmlElement;
+import javax.xml.bind.annotation.XmlType;
+
+
+/**
+ * <p>Java class for Copy complex type.
+ * 
+ * <p>The following schema fragment specifies the expected content contained within this class.
+ * 
+ * <pre>
+ * &lt;complexType name="Copy"&gt;
+ *   &lt;complexContent&gt;
+ *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType"&gt;
+ *       &lt;sequence&gt;
+ *         &lt;element name="iddoc" type="{http://www.w3.org/2001/XMLSchema}decimal" minOccurs="0"/&gt;
+ *         &lt;element name="results" type="{http://hn.com.tigo.rfac.voucher.config.service.request/}CopyResult" maxOccurs="unbounded" minOccurs="0"/&gt;
+ *       &lt;/sequence&gt;
+ *     &lt;/restriction&gt;
+ *   &lt;/complexContent&gt;
+ * &lt;/complexType&gt;
+ * </pre>
+ * 
+ * 
+ */
+@XmlAccessorType(XmlAccessType.FIELD)
+@XmlType(name = "Copy", propOrder = {
+    "iddoc",
+    "results"
+})
+public class Copy {
+
+    protected BigDecimal iddoc;
+    @XmlElement(nillable = true)
+    protected List<CopyResult> results;
+
+    /**
+     * Gets the value of the iddoc property.
+     * 
+     * @return
+     *     possible object is
+     *     {@link BigDecimal }
+     *     
+     */
+    public BigDecimal getIddoc() {
+        return iddoc;
+    }
+
+    /**
+     * Sets the value of the iddoc property.
+     * 
+     * @param value
+     *     allowed object is
+     *     {@link BigDecimal }
+     *     
+     */
+    public void setIddoc(BigDecimal value) {
+        this.iddoc = value;
+    }
+
+    /**
+     * Gets the value of the results property.
+     * 
+     * <p>
+     * This accessor method returns a reference to the live list,
+     * not a snapshot. Therefore any modification you make to the
+     * returned list will be present inside the JAXB object.
+     * This is why there is not a <CODE>set</CODE> method for the results property.
+     * 
+     * <p>
+     * For example, to add a new item, do as follows:
+     * <pre>
+     *    getResults().add(newItem);
+     * </pre>
+     * 
+     * 
+     * <p>
+     * Objects of the following type(s) are allowed in the list
+     * {@link CopyResult }
+     * 
+     * 
+     */
+    public List<CopyResult> getResults() {
+        if (results == null) {
+            results = new ArrayList<CopyResult>();
+        }
+        return this.results;
+    }
+
+}

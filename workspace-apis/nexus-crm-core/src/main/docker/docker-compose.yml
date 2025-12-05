@@ -1,0 +1,28 @@
+version: '3'
+
+services:  
+  nexus-crm-core:    
+    container_name: nexus-crm-core
+    image: jaredgary/nexus-crm-core
+    restart: always
+    environment:
+      - SPRING_PROFILES_ACTIVE='dev'
+      - SPRING_RABBITMQ_HOST=192.168.162.16:5672
+      - SPRING_RABBITMQ_USERNAME = guest
+      - SPRING_RABBITMQ_PASSWORD = guest
+      - SPRING_DATASOURCE_URL= jdbc:oracle:thin:@192.168.172.90:1521/seorcltestdb01.celtel.net
+      - SPRING_DATASOURCE_USERNAME=NEXUS
+      - SPRING_DATASOURCE_PASSWORD=nexus   
+    ports:
+      - '9107:9107'
+    networks:
+      - rabbit_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9107/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  
+networks:
+  rabbit_net:
+    driver: bridge  

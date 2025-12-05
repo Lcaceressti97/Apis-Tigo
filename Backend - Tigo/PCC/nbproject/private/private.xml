@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project-private xmlns="http://www.netbeans.org/ns/project-private/1">
+    <editor-bookmarks xmlns="http://www.netbeans.org/ns/editor-bookmarks/2" lastBookmarkId="0"/>
+    <open-files xmlns="http://www.netbeans.org/ns/projectui-open-files/2">
+        <group name="gitNetbeans13-6-2021">
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/SellProduct.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/hn/com/tigo/pcc/PccProxyMain20.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/DeactivateProduct.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/SimpleOrderRequest.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/orderresponsedetail/v1/ObjectFactory.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/orderresponse/v1/ObjectFactory.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/additionalparameterdto/v1/Parameter.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/TransferProduct.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/additionalparameterdto/v1/AdditionalParameters.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/orderresponse/v1/OrderResponse.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/LoanProduct.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/SellProductResponse.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/enterprise/resources/order/parameters/simple/v1/schema/ParameterArray.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/hn/com/tigo/pcc/utils/EventDetailRecord.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/hn/com/tigo/josm/gateway/services/gateway/ExecuteOrderService.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/LoanProductResponse.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/ActivateProductResponse.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/enterprise/resources/order/parameters/simple/v1/schema/ObjectFactory.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/additionalparameterdto/v1/ObjectFactory.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/PurchaseProductResponse.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/hn/com/tigo/pcc/utils/Constants.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/Order.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/DeactivateProductResponse.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/TransferProductResponse.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/orderresponsedetail/v1/OrderResponseDetail.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/PurchaseProduct.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/ObjectFactory.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/com/tigo/josm/gateway/services/order/simpleorderrequest/v1/ActivateProduct.java</file>
+            <file>file:/C:/Users/htc/Documents/NUEVO%20JAR/PCC/src/hn/com/tigo/pcc/PccTriggerProcessorThread.java</file>
+        </group>
+    </open-files>
+</project-private>
